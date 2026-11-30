@@ -97,7 +97,10 @@ class _GlassCardState extends State<GlassCard> with SingleTickerProviderStateMix
             boxShadow: shadow,
           ),
           padding: widget.padding,
+          child: Material(
+          color: Colors.transparent,
           child: widget.child,
+        ),
         ),
       ),
     );

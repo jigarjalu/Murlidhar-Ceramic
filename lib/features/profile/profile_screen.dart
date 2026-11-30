@@ -78,7 +78,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               style: AppTypography.heading(fontSize: 18),
             ),
             const SizedBox(height: 12),
-            ListTile(
+            ListTile(tileColor: AppColors.creamCard,
               leading: const Icon(Icons.storefront_outlined, color: AppColors.goldDark),
               title: Text(isGu ? 'દુકાન વિશે અને સરનામું' : 'About Murlidhar Ceramic'),
               onTap: () {
@@ -86,7 +86,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 context.push('/about');
               },
             ),
-            ListTile(
+            ListTile(tileColor: AppColors.creamCard,
               leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.goldDark),
               title: Text(isGu ? 'એડમિન પોર્ટલ' : 'Admin Portal'),
               onTap: () {
@@ -184,14 +184,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        ListTile(
+                        ListTile(tileColor: AppColors.creamCard,
                           leading: const Icon(Icons.history_rounded, color: AppColors.goldDark),
                           title: Text(isGu ? 'મારી પૂછપરછો' : 'My Enquiries'),
                           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                           onTap: () => context.push('/my-enquiries'),
                         ),
                         const Divider(height: 1),
-                        ListTile(
+                        ListTile(tileColor: AppColors.creamCard,
                           leading: const Icon(Icons.person_outline_rounded, color: AppColors.goldDark),
                           title: Text(isGu ? 'મારી પ્રોફાઇલ' : 'My Profile'),
                           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
@@ -203,14 +203,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ),
                         const Divider(height: 1),
-                        ListTile(
+                        ListTile(tileColor: AppColors.creamCard,
                           leading: const Icon(Icons.favorite_outline_rounded, color: AppColors.goldDark),
                           title: Text(isGu ? 'મનપસંદ આઇટમ્સ' : 'Favorites'),
                           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
                           onTap: () => context.push('/favorites'),
                         ),
                         const Divider(height: 1),
-                        SwitchListTile(
+                        SwitchListTile(tileColor: AppColors.creamCard,
                           secondary: const Icon(Icons.notifications_none_rounded, color: AppColors.goldDark),
                           title: Text(isGu ? 'નોટિફિકેશન' : 'Notifications'),
                           value: _notificationsEnabled,
@@ -218,13 +218,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           onChanged: (val) => setState(() => _notificationsEnabled = val),
                         ),
                         const Divider(height: 1),
-                        ListTile(
+                        ListTile(tileColor: AppColors.creamCard,
                           leading: const Icon(Icons.language_rounded, color: AppColors.goldDark),
                           title: Text(isGu ? 'ભાષા પસંદગી' : 'Language'),
                           trailing: const LanguageToggleButton(),
                         ),
                         const Divider(height: 1),
-                        ListTile(
+                        ListTile(tileColor: AppColors.creamCard,
                           leading: const Icon(Icons.settings_outlined, color: AppColors.goldDark),
                           title: Text(isGu ? 'સેટિંગ્સ' : 'Settings'),
                           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14),
@@ -237,12 +237,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: 20),
 
                   // Logout / Sign in Button
-                  ListTile(
+                  ListTile(tileColor: AppColors.creamCard,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: const BorderSide(color: AppColors.creamCardBorder),
                     ),
-                    tileColor: AppColors.creamCard,
+
                     leading: const Icon(Icons.logout_rounded, color: AppColors.errorRed),
                     title: Text(
                       user != null && !user.isGuest
