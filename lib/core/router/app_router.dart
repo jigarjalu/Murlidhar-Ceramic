@@ -1,33 +1,68 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../utils/transitions.dart';
 import '../../data/models/category_model.dart';
-import '../../features/splash/splash_screen.dart';
-import '../../features/onboarding/onboarding_screen.dart';
+import '../../data/models/user_model.dart';
+import '../../features/about/about_screen.dart';
+import '../../features/admin/admin_dashboard_screen.dart';
+import '../../features/admin/admin_enquiries_screen.dart';
+import '../../features/admin/admin_login_screen.dart';
+import '../../features/admin/admin_products_screen.dart';
+import '../../features/admin/admin_reports_screen.dart';
 import '../../features/auth/login_screen.dart';
-import '../../features/auth/otp_screen.dart';
-import '../../features/home/home_screen.dart';
 import '../../features/categories/categories_screen.dart';
-import '../../features/products/product_list_screen.dart';
-import '../../features/product_detail/product_detail_screen.dart';
-import '../../features/gallery/gallery_screen.dart';
-import '../../features/search/search_screen.dart';
-import '../../features/filters/filters_screen.dart';
-import '../../features/favorites/favorites_screen.dart';
+import '../../features/common/providers/app_providers.dart';
 import '../../features/enquiry/enquiry_list_screen.dart';
 import '../../features/enquiry/my_enquiries_screen.dart';
+import '../../features/favorites/favorites_screen.dart';
+import '../../features/filters/filters_screen.dart';
+import '../../features/gallery/gallery_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/product_detail/product_detail_screen.dart';
+import '../../features/products/product_list_screen.dart';
 import '../../features/profile/profile_screen.dart';
-import '../../features/about/about_screen.dart';
-import '../../features/admin/admin_login_screen.dart';
-import '../../features/admin/admin_dashboard_screen.dart';
-import '../../features/admin/admin_products_screen.dart';
-import '../../features/admin/admin_enquiries_screen.dart';
-import '../../features/admin/admin_reports_screen.dart';
+import '../../features/search/search_screen.dart';
+import '../../features/splash/splash_screen.dart';
 
-class AppRouter {
-  AppRouter._();
+/// Pure redirect helper for admin route protection (unit-testable).
+String? adminRouteRedirect(UserModel? user, String location) {
+  final isProtectedAdminRoute =
+      location.startsWith('/admin/') && location != '/admin/login';
 
-  static final GoRouter router = GoRouter(
+  if (isProtectedAdminRoute) {
+    if (user == null || !user.isAdmin) {
+      return '/admin/login';
+    }
+  }
+
+  if (location == '/admin/login' && user != null && user.isAdmin) {
+    return '/admin/dashboard';
+  }
+
+  return null;
+}
+
+class _AuthRouterRefreshNotifier extends ChangeNotifier {
+  _AuthRouterRefreshNotifier(Ref ref) {
+    ref.listen<UserModel?>(authStateProvider, (_, __) {
+      notifyListeners();
+    });
+  }
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _AuthRouterRefreshNotifier(ref);
+  ref.onDispose(refreshNotifier.dispose);
+
+  return GoRouter(
     initialLocation: '/',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final user = ref.read(authStateProvider);
+      return adminRouteRedirect(user, state.matchedLocation);
+    },
     routes: [
       GoRoute(
         path: '/',
@@ -49,19 +84,6 @@ class AppRouter {
           key: state.pageKey,
           child: const LoginScreen(),
         ),
-      ),
-      GoRoute(
-        path: '/otp',
-        pageBuilder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? {};
-          return AppTransitions.sharedAxisX(
-            key: state.pageKey,
-            child: OtpScreen(
-              name: extra['name'] as String? ?? 'Customer',
-              phone: extra['phone'] as String? ?? '9979079013',
-            ),
-          );
-        },
       ),
       GoRoute(
         path: '/home',
@@ -154,7 +176,7 @@ class AppRouter {
         ),
       ),
 
-      // Admin Routes
+      // Admin Routes (protected by adminRouteRedirect)
       GoRoute(
         path: '/admin/login',
         pageBuilder: (context, state) => AppTransitions.sharedAxisY(
@@ -192,4 +214,4 @@ class AppRouter {
       ),
     ],
   );
-}
+});

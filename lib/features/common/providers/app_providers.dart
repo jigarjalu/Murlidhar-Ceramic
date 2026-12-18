@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../core/constants/app_config.dart';
 import '../../../data/models/category_model.dart';
 import '../../../data/models/enquiry_model.dart';
 import '../../../data/models/product_model.dart';
@@ -7,6 +9,8 @@ import '../../../data/models/user_model.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/enquiry_repository.dart';
+import '../../../data/repositories/firebase_auth_repository.dart';
+import '../../../data/repositories/firebase_enquiry_repository.dart';
 import '../../../data/repositories/mock_auth_repository.dart';
 import '../../../data/repositories/mock_catalog_repository.dart';
 import '../../../data/repositories/mock_enquiry_repository.dart';
@@ -17,11 +21,15 @@ final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return MockAuthRepository();
+  return AppConfig.isMockMode
+      ? MockAuthRepository()
+      : FirebaseAuthRepository();
 });
 
 final enquiryRepositoryProvider = Provider<EnquiryRepository>((ref) {
-  return MockEnquiryRepository();
+  return AppConfig.isMockMode
+      ? MockEnquiryRepository()
+      : FirebaseEnquiryRepository();
 });
 
 // Catalog Providers
@@ -60,9 +68,23 @@ final productDetailProvider =
 // Auth & User State
 class AuthStateNotifier extends StateNotifier<UserModel?> {
   final AuthRepository _authRepo;
+  StreamSubscription<UserModel?>? _authSub;
 
   AuthStateNotifier(this._authRepo) : super(null) {
     loadUser();
+    _authSub = _authRepo.authStateChanges().listen((user) {
+      if (user != null) {
+        state = user;
+      } else if (state == null || !state!.isGuest) {
+        state = null;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
   }
 
   Future<void> loadUser() async {
@@ -70,25 +92,36 @@ class AuthStateNotifier extends StateNotifier<UserModel?> {
     state = user;
   }
 
-  Future<bool> sendOtp(String mobile) async {
-    return _authRepo.sendOtp(mobile);
+  Future<UserModel> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    final user = await _authRepo.signInWithEmailPassword(
+      email: email,
+      password: password,
+    );
+    state = user;
+    return user;
   }
 
-  Future<bool> verifyOtp({
-    required String mobile,
-    required String otp,
-    required String name,
+  Future<UserModel> registerWithEmailPassword({
+    required String fullName,
+    required String email,
+    required String password,
+    String? mobileNumber,
   }) async {
-    final user = await _authRepo.verifyOtp(
-      mobileNumber: mobile,
-      otp: otp,
-      fullName: name,
+    final user = await _authRepo.registerWithEmailPassword(
+      fullName: fullName,
+      email: email,
+      password: password,
+      mobileNumber: mobileNumber,
     );
-    if (user != null) {
-      state = user;
-      return true;
-    }
-    return false;
+    state = user;
+    return user;
+  }
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    await _authRepo.sendPasswordResetEmail(email);
   }
 
   Future<void> continueAsGuest() async {
@@ -170,6 +203,7 @@ final enquiryCartProvider =
 });
 
 final myEnquiriesProvider = FutureProvider<List<EnquiryModel>>((ref) async {
+  ref.watch(authStateProvider);
   final repo = ref.watch(enquiryRepositoryProvider);
   return repo.getMyEnquiries();
 });

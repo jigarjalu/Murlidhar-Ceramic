@@ -15,8 +15,8 @@ class AdminLoginScreen extends ConsumerStatefulWidget {
 }
 
 class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
-  final _emailController = TextEditingController(text: 'admin@murlidhar.com');
-  final _passwordController = TextEditingController(text: 'admin123');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _isLoading = false;
 
   @override
@@ -39,7 +39,7 @@ class _AdminLoginScreenState extends ConsumerState<AdminLoginScreen> {
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Invalid admin credentials. Use admin@murlidhar.com / admin123'),
+          content: Text('Invalid administrator credentials or insufficient permissions.'),
         ),
       );
     }

@@ -24,6 +24,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     BuildContext context,
     bool isGu,
     String name,
+    String email,
     String phone,
   ) {
     showDialog<void>(
@@ -43,9 +44,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               '${isGu ? "નામ" : "Name"}: $name',
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
+            if (email.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${isGu ? "ઇમેઇલ" : "Email"}: $email',
+                style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              ),
+            ],
             const SizedBox(height: 8),
             Text(
-              '${isGu ? "મોબાઇલ" : "Mobile"}: ${phone.isEmpty ? (isGu ? "મહેમાન" : "Guest") : "+91 $phone"}',
+              '${isGu ? "મોબાઇલ" : "Mobile"}: ${phone.isEmpty ? (isGu ? "મહેમાન" : "Not provided") : "+91 $phone"}',
               style: const TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
           ],
@@ -107,6 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final isGu = lang == 'gu';
 
     final userName = user?.name ?? (isGu ? 'મહેમાન ગ્રાહક' : 'Guest User');
+    final userEmail = user?.email ?? '';
     final userPhone = user?.phone ?? '';
 
     return Scaffold(
@@ -199,6 +208,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             context,
                             isGu,
                             userName,
+                            userEmail,
                             userPhone,
                           ),
                         ),

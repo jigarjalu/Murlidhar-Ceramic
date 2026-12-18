@@ -1,6 +1,7 @@
 class UserModel {
   final String id;
   final String name;
+  final String email;
   final String phone;
   final bool isGuest;
   final bool isAdmin;
@@ -8,6 +9,7 @@ class UserModel {
   const UserModel({
     required this.id,
     required this.name,
+    this.email = '',
     required this.phone,
     this.isGuest = false,
     this.isAdmin = false,
@@ -17,6 +19,7 @@ class UserModel {
     return const UserModel(
       id: 'guest_user',
       name: 'Guest Customer',
+      email: '',
       phone: '',
       isGuest: true,
       isAdmin: false,
@@ -27,6 +30,7 @@ class UserModel {
     return UserModel(
       id: id,
       name: map['name'] as String? ?? '',
+      email: map['email'] as String? ?? '',
       phone: map['phone'] as String? ?? '',
       isGuest: map['isGuest'] as bool? ?? false,
       isAdmin: map['isAdmin'] as bool? ?? false,
@@ -36,6 +40,7 @@ class UserModel {
   Map<String, dynamic> toMap() {
     return {
       'name': name,
+      'email': email,
       'phone': phone,
       'isGuest': isGuest,
       'isAdmin': isAdmin,

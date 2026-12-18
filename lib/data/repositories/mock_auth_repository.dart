@@ -1,16 +1,29 @@
+import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/utils/auth_validators.dart';
 import '../models/user_model.dart';
 import 'auth_repository.dart';
 
+/// Development-only mock authentication repository.
+///
+/// Blocked from release and production builds by `AppEnvironment`.
+/// Contains no hardcoded admin credentials or OTP bypasses.
 class MockAuthRepository implements AuthRepository {
   static const String _prefUserKey = 'mc_logged_in_user_id';
   static const String _prefUserName = 'mc_logged_in_user_name';
+  static const String _prefUserEmail = 'mc_logged_in_user_email';
   static const String _prefUserPhone = 'mc_logged_in_user_phone';
   static const String _prefIsGuest = 'mc_logged_in_is_guest';
-  static const String _prefIsAdmin = 'mc_logged_in_is_admin';
   static const String _prefOnboardingDone = 'mc_onboarding_completed';
 
+  final StreamController<UserModel?> _authController =
+      StreamController<UserModel?>.broadcast();
+
+  final Map<String, ({UserModel user, String password})> _devUsers = {};
   UserModel? _cachedUser;
+
+  @override
+  Stream<UserModel?> authStateChanges() => _authController.stream;
 
   @override
   Future<UserModel?> getCurrentUser() async {
@@ -20,57 +33,86 @@ class MockAuthRepository implements AuthRepository {
     if (userId == null) return null;
 
     final name = prefs.getString(_prefUserName) ?? 'Customer';
+    final email = prefs.getString(_prefUserEmail) ?? '';
     final phone = prefs.getString(_prefUserPhone) ?? '';
     final isGuest = prefs.getBool(_prefIsGuest) ?? false;
-    final isAdmin = prefs.getBool(_prefIsAdmin) ?? false;
 
     _cachedUser = UserModel(
       id: userId,
       name: name,
+      email: email,
       phone: phone,
       isGuest: isGuest,
-      isAdmin: isAdmin,
+      isAdmin: false,
     );
     return _cachedUser;
   }
 
   @override
-  Future<bool> sendOtp(String mobileNumber) async {
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    // Validates any 10-digit number
-    final clean = mobileNumber.replaceAll(RegExp(r'\D'), '');
-    return clean.length >= 10;
+  Future<UserModel> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final key = email.trim().toLowerCase();
+    final record = _devUsers[key];
+    if (record == null || record.password != password) {
+      throw const AuthFailure(
+        messageEn: 'Invalid email or password.',
+        messageGu: 'અમાન્ય ઇમેઇલ અથવા પાસવર્ડ.',
+      );
+    }
+    await _persistUser(record.user);
+    _cachedUser = record.user;
+    _authController.add(record.user);
+    return record.user;
   }
 
   @override
-  Future<UserModel?> verifyOtp({
-    required String mobileNumber,
-    required String otp,
+  Future<UserModel> registerWithEmailPassword({
     required String fullName,
+    required String email,
+    required String password,
+    String? mobileNumber,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    // Mock accepts 123456 or any 6 digit OTP
-    if (otp.length == 6) {
-      final user = UserModel(
-        id: 'user_${DateTime.now().millisecondsSinceEpoch}',
-        name: fullName.trim().isEmpty ? 'Customer' : fullName.trim(),
-        phone: mobileNumber,
-        isGuest: false,
-        isAdmin: false,
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    final key = email.trim().toLowerCase();
+    if (_devUsers.containsKey(key)) {
+      throw const AuthFailure(
+        messageEn: 'An account with this email already exists.',
+        messageGu: 'આ ઇમેઇલ સાથેનું એકાઉન્ટ પહેલેથી અસ્તિત્વમાં છે.',
       );
-      await _persistUser(user);
-      _cachedUser = user;
-      return user;
     }
-    return null;
+
+    final user = UserModel(
+      id: 'dev_${DateTime.now().millisecondsSinceEpoch}',
+      name: fullName.trim(),
+      email: key,
+      phone: mobileNumber == null
+          ? ''
+          : AuthValidators.normalizePhone(mobileNumber),
+      isGuest: false,
+      isAdmin: false,
+    );
+    _devUsers[key] = (user: user, password: password);
+    await _persistUser(user);
+    _cachedUser = user;
+    _authController.add(user);
+    return user;
+  }
+
+  @override
+  Future<void> sendPasswordResetEmail(String email) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
   }
 
   @override
   Future<UserModel> continueAsGuest() async {
-    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await Future<void>.delayed(const Duration(milliseconds: 150));
     final guest = UserModel.guest();
     await _persistUser(guest);
     _cachedUser = guest;
+    _authController.add(guest);
     return guest;
   }
 
@@ -79,20 +121,7 @@ class MockAuthRepository implements AuthRepository {
     required String email,
     required String password,
   }) async {
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    if (email.trim().toLowerCase() == 'admin@murlidhar.com' &&
-        password == 'admin123') {
-      const admin = UserModel(
-        id: 'admin_master',
-        name: 'Murlidhar Admin',
-        phone: '+91 9979079013',
-        isGuest: false,
-        isAdmin: true,
-      );
-      await _persistUser(admin);
-      _cachedUser = admin;
-      return true;
-    }
+    // Admin login requires live Firebase Authentication + Custom Claims (Phase 3).
     return false;
   }
 
@@ -101,16 +130,17 @@ class MockAuthRepository implements AuthRepository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefUserKey);
     await prefs.remove(_prefUserName);
+    await prefs.remove(_prefUserEmail);
     await prefs.remove(_prefUserPhone);
     await prefs.remove(_prefIsGuest);
-    await prefs.remove(_prefIsAdmin);
     _cachedUser = null;
+    _authController.add(null);
   }
 
   @override
   Future<bool> isAuthenticated() async {
     final user = await getCurrentUser();
-    return user != null;
+    return user != null && !user.isGuest;
   }
 
   @override
@@ -129,8 +159,8 @@ class MockAuthRepository implements AuthRepository {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_prefUserKey, user.id);
     await prefs.setString(_prefUserName, user.name);
+    await prefs.setString(_prefUserEmail, user.email);
     await prefs.setString(_prefUserPhone, user.phone);
     await prefs.setBool(_prefIsGuest, user.isGuest);
-    await prefs.setBool(_prefIsAdmin, user.isAdmin);
   }
 }

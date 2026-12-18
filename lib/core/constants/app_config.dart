@@ -1,3 +1,5 @@
+import '../config/app_environment.dart';
+
 /// Application Identity and Core Configuration.
 /// All identity strings, contact numbers, and store metadata are stored ONLY here.
 class AppConfig {
@@ -22,8 +24,9 @@ class AppConfig {
   static const String logoLoginPath = 'assets/images/logo_login.png';
   static const String referenceUiPath = 'assets/reference/ui.png';
 
-  // Toggle between Mock data and live Firebase (Phase 6)
-  static const bool isMockMode = true;
+  // Toggle between Mock data (dev-only) and live Firebase.
+  // Production and release builds always enforce isMockMode == false.
+  static const bool isMockMode = AppEnvironment.isMockMode;
 
   // Working Hours
   static const String storeHoursGujarati = 'સોમવાર - શનિવાર: ૮:૩૦ સવારે થી ૮:૩૦ રાત્રે';

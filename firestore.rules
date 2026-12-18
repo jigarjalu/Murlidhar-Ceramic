@@ -1,0 +1,182 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // -------------------------------------------------------------------------
+    // Customer Profiles: users/{userId}
+    // -------------------------------------------------------------------------
+    function validUserProfileKeys(data) {
+      return data.keys().hasOnly([
+        'name',
+        'email',
+        'phone',
+        'isGuest',
+        'createdAt',
+        'updatedAt'
+      ]);
+    }
+
+    function validUserProfileFields(data) {
+      return validString(data.name, 2, 80) &&
+        validString(data.email, 3, 120) &&
+        validString(data.phone, 0, 15) &&
+        data.isGuest == false;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      allow create: if isOwner(userId) &&
+        validUserProfileKeys(request.resource.data) &&
+        validUserProfileFields(request.resource.data);
+
+      allow update: if isOwner(userId) &&
+        validUserProfileKeys(request.resource.data) &&
+        validUserProfileFields(request.resource.data) &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Catalogue Categories: categories/{categoryId}
+    // -------------------------------------------------------------------------
+    function validCategory(data) {
+      return data.keys().hasOnly([
+          'nameGujarati',
+          'nameEnglish',
+          'iconName',
+          'imageUrl',
+          'itemCount'
+        ]) &&
+        validString(data.nameGujarati, 1, 100) &&
+        validString(data.nameEnglish, 1, 100) &&
+        validString(data.iconName, 0, 60) &&
+        validString(data.imageUrl, 0, 500) &&
+        data.itemCount is int &&
+        data.itemCount >= 0;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validCategory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Public Catalogue Products: products/{productId}
+    // -------------------------------------------------------------------------
+    function validProduct(data) {
+      return data.keys().hasOnly([
+          'categoryId',
+          'nameGujarati',
+          'nameEnglish',
+          'sizes',
+          'finishes',
+          'colors',
+          'colorHexes',
+          'images',
+          'descriptionGujarati',
+          'descriptionEnglish',
+          'rating',
+          'reviewCount',
+          'showPrice',
+          'pricePerSqFt',
+          'isPopular',
+          'isFeatured'
+        ]) &&
+        validString(data.categoryId, 1, 60) &&
+        validString(data.nameGujarati, 1, 120) &&
+        validString(data.nameEnglish, 1, 120) &&
+        data.sizes is list && data.sizes.size() <= 30 &&
+        data.finishes is list && data.finishes.size() <= 30 &&
+        data.colors is list && data.colors.size() <= 30 &&
+        data.images is list && data.images.size() >= 1 && data.images.size() <= 20 &&
+        validString(data.descriptionGujarati, 0, 2000) &&
+        validString(data.descriptionEnglish, 0, 2000) &&
+        data.showPrice is bool &&
+        (data.pricePerSqFt == null || (data.pricePerSqFt is number && data.pricePerSqFt >= 0)) &&
+        data.isPopular is bool &&
+        data.isFeatured is bool;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update: if isAdmin() && validProduct(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Customer Enquiries: enquiries/{enquiryId}
+    // -------------------------------------------------------------------------
+    function validEnquiryCreate(data) {
+      return data.keys().hasOnly([
+          'customerId',
+          'customerName',
+          'customerPhone',
+          'items',
+          'generalMessage',
+          'status',
+          'createdAt',
+          'isGeneralInquiry'
+        ]) &&
+        data.customerId == request.auth.uid &&
+        validString(data.customerName, 1, 80) &&
+        validString(data.customerPhone, 0, 15) &&
+        data.items is list && data.items.size() <= 50 &&
+        validString(data.generalMessage, 0, 1000) &&
+        data.status == 'pending' &&
+        data.isGeneralInquiry is bool;
+    }
+
+    match /enquiries/{enquiryId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+
+      allow create: if isSignedIn() && validEnquiryCreate(request.resource.data);
+
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        request.resource.data.status in ['pending', 'contacted', 'closed'];
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Backend-only collections (Cloud Functions / Admin SDK only)
+    // -------------------------------------------------------------------------
+    match /rate_limits/{docId} {
+      allow read, write: if false;
+    }
+
+    match /audit_logs/{docId} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Deny-by-default catch-all
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

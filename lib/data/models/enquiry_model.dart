@@ -79,6 +79,7 @@ class EnquiryItem {
 
 class EnquiryModel {
   final String id;
+  final String customerId;
   final String customerName;
   final String customerPhone;
   final List<EnquiryItem> items;
@@ -89,6 +90,7 @@ class EnquiryModel {
 
   const EnquiryModel({
     required this.id,
+    this.customerId = '',
     required this.customerName,
     required this.customerPhone,
     required this.items,
@@ -112,19 +114,23 @@ class EnquiryModel {
 
     return EnquiryModel(
       id: id,
+      customerId: map['customerId'] as String? ?? '',
       customerName: map['customerName'] as String? ?? '',
       customerPhone: map['customerPhone'] as String? ?? '',
       items: items,
       generalMessage: map['generalMessage'] as String? ?? '',
       status: status,
-      createdAt: DateTime.tryParse(map['createdAt'] as String? ?? '') ??
-          DateTime.now(),
+      createdAt: map['createdAt'] is DateTime
+          ? map['createdAt'] as DateTime
+          : DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+              DateTime.now(),
       isGeneralInquiry: map['isGeneralInquiry'] as bool? ?? false,
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
+      'customerId': customerId,
       'customerName': customerName,
       'customerPhone': customerPhone,
       'items': items.map((e) => e.toMap()).toList(),
@@ -137,6 +143,7 @@ class EnquiryModel {
 
   EnquiryModel copyWith({
     String? id,
+    String? customerId,
     String? customerName,
     String? customerPhone,
     List<EnquiryItem>? items,
@@ -147,6 +154,7 @@ class EnquiryModel {
   }) {
     return EnquiryModel(
       id: id ?? this.id,
+      customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       customerPhone: customerPhone ?? this.customerPhone,
       items: items ?? this.items,

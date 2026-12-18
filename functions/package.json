@@ -1,0 +1,12 @@
+{
+  "name": "murlidhar-ceramic-functions",
+  "description": "Trusted backend Cloud Functions for Murlidhar Ceramic",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}
