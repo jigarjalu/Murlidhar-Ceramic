@@ -52,3 +52,8 @@ app.*.map.json
 service-account*.json
 .env
 .env.*
+
+# Android release signing secrets
+android/key.properties
+*.jks
+*.keystore

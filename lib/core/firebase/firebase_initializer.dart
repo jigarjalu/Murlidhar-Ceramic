@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import '../config/app_environment.dart';
+import 'app_check_initializer.dart';
 
 /// Initializes Firebase for non-mock environments using build-time
 /// `--dart-define` options (or generated `FirebaseOptions` once configured).
@@ -29,12 +30,14 @@ class FirebaseInitializer {
     }
 
     if (Firebase.apps.isNotEmpty) {
+      await AppCheckInitializer.initializeIfNeeded();
       return;
     }
 
     final options = _optionsFromDefines();
     if (options != null) {
       await Firebase.initializeApp(options: options);
+      await AppCheckInitializer.initializeIfNeeded();
       return;
     }
 
@@ -42,6 +45,7 @@ class FirebaseInitializer {
     // when available on mobile; throws if neither native config nor defines exist.
     try {
       await Firebase.initializeApp();
+      await AppCheckInitializer.initializeIfNeeded();
     } catch (e) {
       throw StateError(
         'Firebase is not configured for APP_ENV=${AppEnvironment.rawEnv}. '

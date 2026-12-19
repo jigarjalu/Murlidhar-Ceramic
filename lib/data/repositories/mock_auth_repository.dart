@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/storage/local_session_storage.dart';
 import '../../core/utils/auth_validators.dart';
 import '../models/user_model.dart';
 import 'auth_repository.dart';
@@ -127,12 +128,8 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_prefUserKey);
-    await prefs.remove(_prefUserName);
-    await prefs.remove(_prefUserEmail);
-    await prefs.remove(_prefUserPhone);
-    await prefs.remove(_prefIsGuest);
+    await LocalSessionStorage.scrubLegacyAuthFlags();
+    await LocalSessionStorage.clearUserSessionCaches();
     _cachedUser = null;
     _authController.add(null);
   }

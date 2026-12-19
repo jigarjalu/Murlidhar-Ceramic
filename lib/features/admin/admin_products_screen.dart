@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/admin_validators.dart';
 import '../../data/models/product_model.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/product_image.dart';
@@ -148,16 +149,35 @@ class AdminProductsScreen extends ConsumerWidget {
                 foregroundColor: AppColors.goldButtonText,
               ),
               onPressed: () async {
+                final guErr = AdminProductValidator.validateName(
+                  guNameController.text,
+                  fieldLabel: 'Gujarati Name',
+                );
+                final enErr = AdminProductValidator.validateName(
+                  enNameController.text,
+                  fieldLabel: 'English Name',
+                );
+                final imgErr = AdminProductValidator.validateHttpsImageUrl(
+                  imageController.text,
+                );
+                final priceErr = AdminProductValidator.validateOptionalPrice(
+                  priceController.text,
+                  showPrice: showPrice,
+                );
+                final firstError = guErr ?? enErr ?? imgErr ?? priceErr;
+                if (firstError != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(firstError)),
+                  );
+                  return;
+                }
+
                 final product = ProductModel(
                   id: existing?.id ??
                       'prod_custom_${DateTime.now().millisecondsSinceEpoch}',
                   categoryId: categoryController.text.trim(),
-                  nameGujarati: guNameController.text.trim().isEmpty
-                      ? 'નવી ટાઈલ'
-                      : guNameController.text.trim(),
-                  nameEnglish: enNameController.text.trim().isEmpty
-                      ? 'New Tile'
-                      : enNameController.text.trim(),
+                  nameGujarati: guNameController.text.trim(),
+                  nameEnglish: enNameController.text.trim(),
                   sizes: sizeController.text
                       .split(',')
                       .map((s) => s.trim())
@@ -173,39 +193,47 @@ class AdminProductsScreen extends ConsumerWidget {
                       .map((c) => c.trim())
                       .where((c) => c.isNotEmpty)
                       .toList(),
-                  images: [
-                    imageController.text.trim().isNotEmpty
-                        ? imageController.text.trim()
-                        : 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=500&q=80'
-                  ],
+                  images: [imageController.text.trim()],
                   descriptionGujarati: 'પ્રીમિયમ ટાઈલ્સ અને સિરામિક સોલ્યુશન',
                   descriptionEnglish:
                       'Premium quality tiles with unmatched finish.',
                   showPrice: showPrice,
-                  pricePerSqFt: double.tryParse(priceController.text.trim()),
+                  pricePerSqFt: showPrice
+                      ? double.tryParse(priceController.text.trim())
+                      : null,
                 );
 
-                if (existing == null) {
-                  await ref
-                      .read(catalogRepositoryProvider)
-                      .addProduct(product);
-                } else {
-                  await ref
-                      .read(catalogRepositoryProvider)
-                      .updateProduct(product);
-                }
-                ref.invalidate(allProductsProvider);
-                ref.invalidate(popularProductsProvider);
+                try {
+                  if (existing == null) {
+                    await ref
+                        .read(catalogRepositoryProvider)
+                        .addProduct(product);
+                  } else {
+                    await ref
+                        .read(catalogRepositoryProvider)
+                        .updateProduct(product);
+                  }
+                  ref.invalidate(allProductsProvider);
+                  ref.invalidate(popularProductsProvider);
 
-                if (ctx.mounted) {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(existing == null
-                          ? 'Product added successfully!'
-                          : 'Product updated successfully!'),
-                    ),
-                  );
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(existing == null
+                            ? 'Product added successfully!'
+                            : 'Product updated successfully!'),
+                      ),
+                    );
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Unable to save product. Verify admin permissions.'),
+                      ),
+                    );
+                  }
                 }
               },
               child: const Text('Save Product'),

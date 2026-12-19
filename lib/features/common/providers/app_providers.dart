@@ -10,6 +10,7 @@ import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/catalog_repository.dart';
 import '../../../data/repositories/enquiry_repository.dart';
 import '../../../data/repositories/firebase_auth_repository.dart';
+import '../../../data/repositories/firebase_catalog_repository.dart';
 import '../../../data/repositories/firebase_enquiry_repository.dart';
 import '../../../data/repositories/mock_auth_repository.dart';
 import '../../../data/repositories/mock_catalog_repository.dart';
@@ -17,7 +18,9 @@ import '../../../data/repositories/mock_enquiry_repository.dart';
 
 // Repository Providers
 final catalogRepositoryProvider = Provider<CatalogRepository>((ref) {
-  return MockCatalogRepository();
+  return AppConfig.isMockMode
+      ? MockCatalogRepository()
+      : FirebaseCatalogRepository();
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -68,9 +71,10 @@ final productDetailProvider =
 // Auth & User State
 class AuthStateNotifier extends StateNotifier<UserModel?> {
   final AuthRepository _authRepo;
+  final Ref _ref;
   StreamSubscription<UserModel?>? _authSub;
 
-  AuthStateNotifier(this._authRepo) : super(null) {
+  AuthStateNotifier(this._authRepo, this._ref) : super(null) {
     loadUser();
     _authSub = _authRepo.authStateChanges().listen((user) {
       if (user != null) {
@@ -141,13 +145,15 @@ class AuthStateNotifier extends StateNotifier<UserModel?> {
   Future<void> logout() async {
     await _authRepo.logout();
     state = null;
+    _ref.invalidate(enquiryCartProvider);
+    _ref.invalidate(myEnquiriesProvider);
   }
 }
 
 final authStateProvider =
     StateNotifierProvider<AuthStateNotifier, UserModel?>((ref) {
   final repo = ref.watch(authRepositoryProvider);
-  return AuthStateNotifier(repo);
+  return AuthStateNotifier(repo, ref);
 });
 
 // Enquiry List Notifier (Cart of Enquiries)

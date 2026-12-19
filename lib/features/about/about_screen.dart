@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/external_url_validator.dart';
 import '../../core/utils/whatsapp_helper.dart';
 import '../../widgets/bottom_nav.dart';
 import '../../widgets/glass_card.dart';
@@ -17,7 +18,8 @@ class AboutScreen extends ConsumerWidget {
 
   Future<void> _openMap(BuildContext context) async {
     final uri = Uri.parse(AppConfig.googleMapsQuery);
-    if (await canLaunchUrl(uri)) {
+    if (ExternalUrlValidator.isAllowedExternalUri(uri) &&
+        await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -27,8 +29,12 @@ class AboutScreen extends ConsumerWidget {
   }
 
   Future<void> _callStore(BuildContext context) async {
-    final uri = Uri.parse('tel:${AppConfig.storePhone.replaceAll(' ', '')}');
-    if (await canLaunchUrl(uri)) {
+    final dialPhone =
+        ExternalUrlValidator.sanitizePhoneForDialer(AppConfig.storePhone);
+    final uri = dialPhone == null ? null : Uri.parse('tel:$dialPhone');
+    if (uri != null &&
+        ExternalUrlValidator.isAllowedExternalUri(uri) &&
+        await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

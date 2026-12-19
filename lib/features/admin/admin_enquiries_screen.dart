@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/external_url_validator.dart';
 import '../../data/models/enquiry_model.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/status_chip.dart';
@@ -33,20 +34,28 @@ class _AdminEnquiriesScreenState extends ConsumerState<AdminEnquiriesScreen>
   }
 
   void _callCustomer(String phone) async {
-    final clean = phone.replaceAll(RegExp(r'\s+'), '');
+    final clean = ExternalUrlValidator.sanitizePhoneForDialer(phone);
+    if (clean == null) return;
     final uri = Uri.parse('tel:$clean');
-    if (await canLaunchUrl(uri)) {
+    if (ExternalUrlValidator.isAllowedExternalUri(uri) &&
+        await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
   }
 
   void _whatsappCustomer(String phone, String customerName) async {
-    final clean = phone.replaceAll(RegExp(r'\D'), '');
+    final clean = ExternalUrlValidator.sanitizeWhatsAppPhone(phone);
+    if (clean == null) return;
+    final safeName = ExternalUrlValidator.sanitizeMessageText(
+      customerName,
+      maxLength: 80,
+    );
     final message = Uri.encodeComponent(
-      'Hello $customerName, thank you for your enquiry with Murlidhar Ceramic. How can we help you?',
+      'Hello $safeName, thank you for your enquiry with Murlidhar Ceramic. How can we help you?',
     );
     final uri = Uri.parse('https://wa.me/$clean?text=$message');
-    if (await canLaunchUrl(uri)) {
+    if (ExternalUrlValidator.isAllowedExternalUri(uri) &&
+        await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
   }
@@ -71,6 +80,15 @@ class _AdminEnquiriesScreenState extends ConsumerState<AdminEnquiriesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = ref.watch(authStateProvider);
+    if (currentUser == null || !currentUser.isAdmin) {
+      return const Scaffold(
+        body: Center(
+          child: Text('Administrator authorization required.'),
+        ),
+      );
+    }
+
     return FutureBuilder<List<EnquiryModel>>(
       future: ref.read(enquiryRepositoryProvider).getAllEnquiriesForAdmin(),
       builder: (context, snapshot) {

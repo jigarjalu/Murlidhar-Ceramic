@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/storage/local_session_storage.dart';
 import '../../core/utils/auth_validators.dart';
 import '../models/user_model.dart';
 import 'auth_repository.dart';
@@ -32,6 +33,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<UserModel?> getCurrentUser() async {
+    await LocalSessionStorage.scrubLegacyAuthFlags();
     final firebaseUser = _auth.currentUser;
     if (firebaseUser == null) return null;
     return _buildUserModel(firebaseUser);
@@ -156,6 +158,8 @@ class FirebaseAuthRepository implements AuthRepository {
   @override
   Future<void> logout() async {
     await _auth.signOut();
+    await LocalSessionStorage.scrubLegacyAuthFlags();
+    await LocalSessionStorage.clearUserSessionCaches();
   }
 
   @override

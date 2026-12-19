@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../constants/app_config.dart';
 import '../../data/models/enquiry_model.dart';
+import 'external_url_validator.dart';
 
 /// WhatsApp utility class that builds Gujarati WhatsApp messages
 /// and opens WhatsApp directly or via wa.me browser link with snackbar fallback.
 class WhatsAppHelper {
   WhatsAppHelper._();
 
-  /// Build single item enquiry message
+  /// Build single item enquiry message (excludes email/UID/private fields)
   static String buildSingleItemMessage({
     required String userName,
     required String itemName,
@@ -16,12 +17,17 @@ class WhatsAppHelper {
     required String size,
     required String finish,
   }) {
+    final safeName = ExternalUrlValidator.sanitizeMessageText(
+      userName,
+      maxLength: 80,
+    );
+    final displayName = safeName.isEmpty ? 'Customer' : safeName;
     final buffer = StringBuffer();
-    buffer.writeln('નમસ્તે Murlidhar, હું $userName છું. મને આ આઇટમ વિશે માહિતી જોઈએ છે:');
-    buffer.writeln('Item: $itemName');
-    buffer.writeln('Category: $category');
-    buffer.writeln('Size: $size');
-    buffer.writeln('Finish: $finish');
+    buffer.writeln('નમસ્તે Murlidhar, હું $displayName છું. મને આ આઇટમ વિશે માહિતી જોઈએ છે:');
+    buffer.writeln('Item: ${ExternalUrlValidator.sanitizeMessageText(itemName, maxLength: 120)}');
+    buffer.writeln('Category: ${ExternalUrlValidator.sanitizeMessageText(category, maxLength: 100)}');
+    buffer.writeln('Size: ${ExternalUrlValidator.sanitizeMessageText(size, maxLength: 60)}');
+    buffer.writeln('Finish: ${ExternalUrlValidator.sanitizeMessageText(finish, maxLength: 60)}');
     buffer.write('કૃપા કરીને ભાવ અને ઉપલબ્ધતા જણાવશો.');
     return buffer.toString();
   }
@@ -31,8 +37,13 @@ class WhatsAppHelper {
     required String userName,
     required List<EnquiryItem> items,
   }) {
+    final safeName = ExternalUrlValidator.sanitizeMessageText(
+      userName,
+      maxLength: 80,
+    );
+    final displayName = safeName.isEmpty ? 'Customer' : safeName;
     final buffer = StringBuffer();
-    buffer.writeln('નમસ્તે Murlidhar, હું $userName છું. મને આ આઇટમ વિશે માહિતી જોઈએ છે:');
+    buffer.writeln('નમસ્તે Murlidhar, હું $displayName છું. મને આ આઇટમ વિશે માહિતી જોઈએ છે:');
     for (int i = 0; i < items.length; i++) {
       final it = items[i];
       buffer.writeln('\n[${i + 1}] Item: ${it.productNameGujarati} (${it.productNameEnglish})');
@@ -40,7 +51,7 @@ class WhatsAppHelper {
       buffer.writeln('Size: ${it.selectedSize}');
       buffer.writeln('Finish: ${it.selectedFinish}');
       if (it.note != null && it.note!.trim().isNotEmpty) {
-        buffer.writeln('Note: ${it.note!.trim()}');
+        buffer.writeln('Note: ${ExternalUrlValidator.sanitizeMessageText(it.note!, maxLength: 200)}');
       }
     }
     buffer.writeln('\nકૃપા કરીને ભાવ અને ઉપલબ્ધતા જણાવશો.');
@@ -52,17 +63,30 @@ class WhatsAppHelper {
     required String userName,
     required String inquiryDetails,
   }) {
+    final safeName = ExternalUrlValidator.sanitizeMessageText(
+      userName,
+      maxLength: 80,
+    );
+    final displayName = safeName.isEmpty ? 'Customer' : safeName;
+    final safeDetails = ExternalUrlValidator.sanitizeMessageText(
+      inquiryDetails,
+      maxLength: 1000,
+    );
     final buffer = StringBuffer();
-    buffer.writeln('નમસ્તે Murlidhar, હું $userName છું.');
+    buffer.writeln('નમસ્તે Murlidhar, હું $displayName છું.');
     buffer.writeln('મને નીચે મુજબ પૂછપરછ છે:');
-    buffer.writeln(inquiryDetails.trim());
+    buffer.writeln(safeDetails);
     buffer.write('\nકૃપા કરીને માર્ગદર્શન આપશો.');
     return buffer.toString();
   }
 
   /// Build direct WhatsApp app URI
   static Uri buildWhatsAppUri(String message) {
-    final encodedMessage = Uri.encodeComponent(message);
+    final safeMessage = ExternalUrlValidator.sanitizeMessageText(
+      message,
+      maxLength: 2500,
+    );
+    final encodedMessage = Uri.encodeComponent(safeMessage);
     return Uri.parse(
       'whatsapp://send?phone=${AppConfig.whatsappNumber}&text=$encodedMessage',
     );
@@ -70,7 +94,11 @@ class WhatsAppHelper {
 
   /// Build https://wa.me fallback URI
   static Uri buildWebFallbackUri(String message) {
-    final encodedMessage = Uri.encodeComponent(message);
+    final safeMessage = ExternalUrlValidator.sanitizeMessageText(
+      message,
+      maxLength: 2500,
+    );
+    final encodedMessage = Uri.encodeComponent(safeMessage);
     return Uri.parse('${AppConfig.whatsappUrl}?text=$encodedMessage');
   }
 
@@ -85,9 +113,11 @@ class WhatsAppHelper {
     final webFallbackUri = buildWebFallbackUri(message);
 
     try {
-      if (await canLaunchUrl(whatsappSchemeUri)) {
+      if (ExternalUrlValidator.isAllowedExternalUri(whatsappSchemeUri) &&
+          await canLaunchUrl(whatsappSchemeUri)) {
         return await launchUrl(whatsappSchemeUri, mode: LaunchMode.externalApplication);
-      } else if (await canLaunchUrl(webFallbackUri)) {
+      } else if (ExternalUrlValidator.isAllowedExternalUri(webFallbackUri) &&
+          await canLaunchUrl(webFallbackUri)) {
         final success = await launchUrl(webFallbackUri, mode: LaunchMode.externalApplication);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
