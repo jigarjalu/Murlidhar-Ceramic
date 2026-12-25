@@ -1,0 +1,58 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".indexOn": ["status", "createdAt", "email"],
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".write": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".validate": "newData.hasChildren(['name', 'email']) && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 80 && newData.child('email').isString() && newData.child('email').val().length >= 3 && newData.child('email').val().length <= 120 && (!newData.child('isAdmin').exists() || auth.token.admin === true)"
+      }
+    },
+
+    "categories": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true",
+      ".indexOn": ["nameEnglish", "itemCount"],
+      "$categoryId": {
+        ".validate": "newData.hasChildren(['nameGujarati', 'nameEnglish']) && newData.child('nameGujarati').isString() && newData.child('nameEnglish').isString()"
+      }
+    },
+
+    "products": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true",
+      ".indexOn": ["categoryId", "isPopular", "isFeatured", "nameEnglish", "updatedAt"],
+      "$productId": {
+        ".validate": "newData.hasChildren(['categoryId', 'nameGujarati', 'nameEnglish', 'images']) && newData.child('categoryId').isString() && newData.child('nameGujarati').isString() && newData.child('nameGujarati').val().length >= 1 && newData.child('nameGujarati').val().length <= 120 && newData.child('nameEnglish').isString() && newData.child('nameEnglish').val().length >= 1 && newData.child('nameEnglish').val().length <= 120"
+      }
+    },
+
+    "enquiries": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".indexOn": ["customerId", "status", "createdAt"],
+      "$enquiryId": {
+        ".read": "auth != null && (auth.token.admin === true || data.child('customerId').val() === auth.uid)",
+        ".write": "auth != null && (auth.token.admin === true || (!data.exists() && newData.child('customerId').val() === auth.uid && newData.child('status').val() === 'pending'))",
+        ".validate": "newData.hasChildren(['customerId', 'customerName', 'status', 'createdAt']) && newData.child('customerName').isString() && newData.child('customerName').val().length >= 1 && newData.child('customerName').val().length <= 80 && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'contacted' || newData.child('status').val() === 'closed')"
+      }
+    },
+
+    "activities": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true",
+      ".indexOn": ["createdAt", "type"],
+      "$activityId": {
+        ".validate": "newData.hasChildren(['type', 'title', 'createdAt']) && newData.child('type').isString() && newData.child('title').isString()"
+      }
+    },
+
+    "dashboard_stats": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    }
+  }
+}

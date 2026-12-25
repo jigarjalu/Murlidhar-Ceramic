@@ -32,6 +32,7 @@ abstract class AuthRepository {
   Future<void> sendPasswordResetEmail(String email);
   Future<UserModel> continueAsGuest();
   Future<bool> adminLogin({required String email, required String password});
+  Future<void> deleteAccount({required String currentPassword});
   Future<void> logout();
   Future<bool> isAuthenticated();
   Future<bool> hasCompletedOnboarding();

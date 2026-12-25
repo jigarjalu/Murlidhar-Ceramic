@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import '../config/app_environment.dart';
 import 'app_check_initializer.dart';
 
@@ -17,6 +18,8 @@ class FirebaseInitializer {
       String.fromEnvironment('FIREBASE_PROJECT_ID', defaultValue: '');
   static const String _storageBucket =
       String.fromEnvironment('FIREBASE_STORAGE_BUCKET', defaultValue: '');
+  static const String _databaseUrl =
+      String.fromEnvironment('FIREBASE_DATABASE_URL', defaultValue: '');
   static const String _iosBundleId =
       String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID', defaultValue: '');
 
@@ -34,7 +37,7 @@ class FirebaseInitializer {
       return;
     }
 
-    final options = _optionsFromDefines();
+    final options = _optionsFromDefines() ?? _devFallbackOptions();
     if (options != null) {
       await Firebase.initializeApp(options: options);
       await AppCheckInitializer.initializeIfNeeded();
@@ -69,7 +72,23 @@ class FirebaseInitializer {
       messagingSenderId: _messagingSenderId,
       projectId: _projectId,
       storageBucket: _storageBucket.isEmpty ? null : _storageBucket,
+      databaseURL: _databaseUrl.isEmpty ? null : _databaseUrl,
       iosBundleId: _iosBundleId.isEmpty ? null : _iosBundleId,
+    );
+  }
+
+  /// Development-only fallback options for Web/desktop local testing against
+  /// `murlidhar-ceramic-9f3e6`. Never used in `prod` or release builds.
+  static FirebaseOptions? _devFallbackOptions() {
+    if (AppEnvironment.isProd || kReleaseMode) {
+      return null;
+    }
+    return const FirebaseOptions(
+      apiKey: 'AIzaSyBBTka7-sIYC0sp3XKJNgFVNJAOFKcqB_g',
+      appId: '1:424108846797:android:db628684e79199db3bc384',
+      messagingSenderId: '424108846797',
+      projectId: 'murlidhar-ceramic-9f3e6',
+      storageBucket: 'murlidhar-ceramic-9f3e6.firebasestorage.app',
     );
   }
 }

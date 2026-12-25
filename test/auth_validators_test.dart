@@ -108,5 +108,23 @@ void main() {
       );
       expect(ok, isFalse);
     });
+
+    test('deletes account only after verifying current password', () async {
+      final repo = MockAuthRepository();
+      await repo.registerWithEmailPassword(
+        fullName: 'Delete Test',
+        email: 'delete@example.com',
+        password: 'Password1',
+      );
+
+      await expectLater(
+        () => repo.deleteAccount(currentPassword: 'WrongPassword1'),
+        throwsA(isA<AuthFailure>()),
+      );
+      expect(await repo.getCurrentUser(), isNotNull);
+
+      await repo.deleteAccount(currentPassword: 'Password1');
+      expect(await repo.getCurrentUser(), isNull);
+    });
   });
 }

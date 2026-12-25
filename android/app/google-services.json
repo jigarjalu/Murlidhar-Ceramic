@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "606275176405",
-    "project_id": "murlidhar-ceramic-dev",
-    "storage_bucket": "murlidhar-ceramic-dev.firebasestorage.app"
+    "project_number": "424108846797",
+    "project_id": "murlidhar-ceramic-9f3e6",
+    "storage_bucket": "murlidhar-ceramic-9f3e6.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:606275176405:android:13ba631de0d51279d71f5c",
+        "mobilesdk_app_id": "1:424108846797:android:db628684e79199db3bc384",
         "android_client_info": {
           "package_name": "com.murlidhar.ceramic.murlidhar_ceramic"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyApxRzyZQNIu_n_yNG-fi3mCgNOJ552nts"
+          "current_key": "AIzaSyBBTka7-sIYC0sp3XKJNgFVNJAOFKcqB_g"
         }
       ],
       "services": {

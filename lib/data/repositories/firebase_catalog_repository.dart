@@ -24,6 +24,19 @@ class FirebaseCatalogRepository implements CatalogRepository {
         _firestore = firestore ?? FirebaseFirestore.instance;
 
   @override
+  Stream<List<ProductModel>> watchProducts({String? categoryId}) {
+    Query<Map<String, dynamic>> query = _firestore.collection(_productsCollection);
+    if (categoryId != null && categoryId.isNotEmpty) {
+      query = query.where('categoryId', isEqualTo: categoryId);
+    }
+    return query.snapshots().map(
+          (snap) => snap.docs
+              .map((doc) => ProductModel.fromMap(doc.data(), doc.id))
+              .toList(),
+        );
+  }
+
+  @override
   Future<List<CategoryModel>> getCategories() async {
     final snapshot = await _firestore.collection(_categoriesCollection).get();
     if (snapshot.docs.isEmpty) {
@@ -113,6 +126,53 @@ class FirebaseCatalogRepository implements CatalogRepository {
   Future<void> deleteProduct(String id) async {
     await _requireAdmin();
     await _firestore.collection(_productsCollection).doc(id).delete();
+  }
+
+  @override
+  Future<void> addCategory(CategoryModel category) async {
+    await _requireAdmin();
+    _validateCategory(category);
+    await _firestore
+        .collection(_categoriesCollection)
+        .doc(category.id)
+        .set(category.toMap());
+  }
+
+  @override
+  Future<void> updateCategory(CategoryModel category) async {
+    await _requireAdmin();
+    _validateCategory(category);
+    await _firestore
+        .collection(_categoriesCollection)
+        .doc(category.id)
+        .set(category.toMap(), SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> deleteCategory(String id) async {
+    await _requireAdmin();
+    await _firestore.collection(_categoriesCollection).doc(id).delete();
+  }
+
+  void _validateCategory(CategoryModel category) {
+    final guErr = AdminCategoryValidator.validateName(
+      category.nameGujarati,
+      fieldLabel: 'Gujarati Name',
+    );
+    if (guErr != null) throw ArgumentError(guErr);
+
+    final enErr = AdminCategoryValidator.validateName(
+      category.nameEnglish,
+      fieldLabel: 'English Name',
+    );
+    if (enErr != null) throw ArgumentError(enErr);
+
+    final imgErr = AdminCategoryValidator.validateImageUrl(category.imageUrl);
+    if (imgErr != null) throw ArgumentError(imgErr);
+
+    if (category.itemCount < 0) {
+      throw ArgumentError('Item count cannot be negative.');
+    }
   }
 
   Future<void> _requireAdmin() async {

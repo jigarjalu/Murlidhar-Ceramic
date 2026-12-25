@@ -5,6 +5,7 @@ import '../utils/transitions.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/user_model.dart';
 import '../../features/about/about_screen.dart';
+import '../../features/admin/admin_categories_screen.dart';
 import '../../features/admin/admin_dashboard_screen.dart';
 import '../../features/admin/admin_enquiries_screen.dart';
 import '../../features/admin/admin_login_screen.dart';
@@ -27,17 +28,22 @@ import '../../features/search/search_screen.dart';
 import '../../features/splash/splash_screen.dart';
 
 /// Pure redirect helper for admin route protection (unit-testable).
+/// Both customers and administrators share the unified `/login` page.
 String? adminRouteRedirect(UserModel? user, String location) {
+  final isAdminUser = user != null && user.isAdmin;
+
+  if (location == '/admin/login') {
+    return isAdminUser ? '/admin/dashboard' : '/login';
+  }
+
   final isProtectedAdminRoute =
       location.startsWith('/admin/') && location != '/admin/login';
 
-  if (isProtectedAdminRoute) {
-    if (user == null || !user.isAdmin) {
-      return '/admin/login';
-    }
+  if (isProtectedAdminRoute && !isAdminUser) {
+    return '/login';
   }
 
-  if (location == '/admin/login' && user != null && user.isAdmin) {
+  if (location == '/login' && isAdminUser) {
     return '/admin/dashboard';
   }
 
@@ -196,6 +202,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => AppTransitions.sharedAxisX(
           key: state.pageKey,
           child: const AdminProductsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: '/admin/categories',
+        pageBuilder: (context, state) => AppTransitions.sharedAxisX(
+          key: state.pageKey,
+          child: const AdminCategoriesScreen(),
         ),
       ),
       GoRoute(

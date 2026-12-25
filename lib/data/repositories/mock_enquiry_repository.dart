@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/enquiry_model.dart';
@@ -6,6 +7,8 @@ import 'enquiry_repository.dart';
 class MockEnquiryRepository implements EnquiryRepository {
   static const String _prefCartKey = 'mc_enquiry_cart_items';
   static const String _prefMyEnquiriesKey = 'mc_my_sent_enquiries';
+  final StreamController<List<EnquiryModel>> _adminEnquiriesController =
+      StreamController<List<EnquiryModel>>.broadcast();
 
   final List<EnquiryModel> _adminEnquiries = [
     EnquiryModel(
@@ -183,6 +186,13 @@ class MockEnquiryRepository implements EnquiryRepository {
 
     // Also add to admin list for mock
     _adminEnquiries.insert(0, enquiry);
+    _adminEnquiriesController.add(List.unmodifiable(_adminEnquiries));
+  }
+
+  @override
+  Stream<List<EnquiryModel>> watchAllEnquiriesForAdmin() async* {
+    yield List.unmodifiable(_adminEnquiries);
+    yield* _adminEnquiriesController.stream;
   }
 
   @override
@@ -197,7 +207,15 @@ class MockEnquiryRepository implements EnquiryRepository {
     final idx = _adminEnquiries.indexWhere((e) => e.id == enquiryId);
     if (idx != -1) {
       _adminEnquiries[idx] = _adminEnquiries[idx].copyWith(status: status);
+      _adminEnquiriesController.add(List.unmodifiable(_adminEnquiries));
     }
+  }
+
+  @override
+  Future<void> deleteEnquiry(String enquiryId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _adminEnquiries.removeWhere((e) => e.id == enquiryId);
+    _adminEnquiriesController.add(List.unmodifiable(_adminEnquiries));
   }
 
   Future<void> _saveCart(List<EnquiryItem> items) async {

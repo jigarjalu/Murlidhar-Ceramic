@@ -122,8 +122,12 @@ class EnquiryModel {
       status: status,
       createdAt: map['createdAt'] is DateTime
           ? map['createdAt'] as DateTime
-          : DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
-              DateTime.now(),
+          : map['createdAt'] is num
+              ? DateTime.fromMillisecondsSinceEpoch(
+                  (map['createdAt'] as num).toInt(),
+                )
+              : DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
+                  DateTime.now(),
       isGeneralInquiry: map['isGeneralInquiry'] as bool? ?? false,
     );
   }

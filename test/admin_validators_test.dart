@@ -67,4 +67,47 @@ void main() {
       );
     });
   });
+
+  group('AdminCategoryValidator', () {
+    test('validates non-empty category names within 100 chars', () {
+      expect(
+        AdminCategoryValidator.validateName('', fieldLabel: 'English Name'),
+        isNotNull,
+      );
+      expect(
+        AdminCategoryValidator.validateName(
+          'A' * 101,
+          fieldLabel: 'English Name',
+        ),
+        isNotNull,
+      );
+      expect(
+        AdminCategoryValidator.validateName(
+          'Vitrified Tiles',
+          fieldLabel: 'English Name',
+        ),
+        isNull,
+      );
+    });
+
+    test('validates category image URL and non-negative itemCount', () {
+      expect(AdminCategoryValidator.validateImageUrl(''), isNull);
+      expect(
+        AdminCategoryValidator.validateImageUrl('assets/images/logo.png'),
+        isNull,
+      );
+      expect(
+        AdminCategoryValidator.validateImageUrl(
+          'https://res.cloudinary.com/d3hsdh1k/image/upload/v1/cat.jpg',
+        ),
+        isNull,
+      );
+      expect(
+        AdminCategoryValidator.validateImageUrl('http://insecure.com/cat.jpg'),
+        isNotNull,
+      );
+      expect(AdminCategoryValidator.validateItemCount('12'), isNull);
+      expect(AdminCategoryValidator.validateItemCount('-1'), isNotNull);
+    });
+  });
 }

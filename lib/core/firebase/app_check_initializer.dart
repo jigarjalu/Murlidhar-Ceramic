@@ -8,8 +8,10 @@ enum AppCheckProviderMode { debug, production }
 class AppCheckConfig {
   AppCheckConfig._();
 
-  static const bool enabled =
-      bool.fromEnvironment('APP_CHECK_ENABLED', defaultValue: true);
+  static const bool enabled = bool.fromEnvironment(
+    'APP_CHECK_ENABLED',
+    defaultValue: kReleaseMode || AppEnvironment.isProd,
+  );
 
   static const String recaptchaSiteKey =
       String.fromEnvironment('RECAPTCHA_SITE_KEY', defaultValue: '');

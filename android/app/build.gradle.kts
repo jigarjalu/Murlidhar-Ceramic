@@ -63,6 +63,18 @@ android {
     }
 }
 
+gradle.taskGraph.whenReady {
+    val isReleaseTask = allTasks.any {
+        it.name.contains("Release", ignoreCase = true) &&
+            (it.name.startsWith("assemble") || it.name.startsWith("bundle"))
+    }
+    if (isReleaseTask && !keystorePropertiesFile.exists()) {
+        throw GradleException(
+            "Release builds require android/key.properties. Debug signing is forbidden for release artifacts.",
+        )
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

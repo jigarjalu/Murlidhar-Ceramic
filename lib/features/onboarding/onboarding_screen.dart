@@ -75,7 +75,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final authRepo = ref.read(authRepositoryProvider);
     await authRepo.setOnboardingCompleted();
     if (mounted) {
-      context.go('/login');
+      context.go('/home');
     }
   }
 
@@ -187,91 +187,98 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     },
                     itemBuilder: (context, index) {
                       final slide = _slides[index];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 28),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Spacer(flex: 1),
-
-                            // Hero visual container
-                            Container(
-                              width: 130,
-                              height: 130,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: RadialGradient(
-                                  colors: [
-                                    AppColors.goldStart.withOpacity(0.25),
-                                    AppColors.goldDark.withOpacity(0.05),
-                                  ],
-                                ),
-                                border: Border.all(
-                                  color: AppColors.goldStart.withOpacity(0.35),
-                                  width: 1.2,
-                                ),
-                              ),
-                              child: Center(
-                                child: Icon(
-                                  slide.icon,
-                                  size: 60,
-                                  color: const Color(0xFFF2CE7A),
-                                ),
-                              ),
+                      return LayoutBuilder(
+                        builder: (context, constraints) =>
+                            SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(horizontal: 28),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
                             ),
-
-                            const SizedBox(height: 28),
-
-                            // Tagline badge
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.goldStart.withOpacity(0.12),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Text(
-                                isGu ? slide.taglineGu : slide.taglineEn,
-                                style: const TextStyle(
-                                  color: Color(0xFFF2CE7A),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.5,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Hero visual container
+                                Container(
+                                  width: 120,
+                                  height: 120,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: RadialGradient(
+                                      colors: [
+                                        AppColors.goldStart.withOpacity(0.25),
+                                        AppColors.goldDark.withOpacity(0.05),
+                                      ],
+                                    ),
+                                    border: Border.all(
+                                      color:
+                                          AppColors.goldStart.withOpacity(0.35),
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Icon(
+                                      slide.icon,
+                                      size: 56,
+                                      color: const Color(0xFFF2CE7A),
+                                    ),
+                                  ),
                                 ),
-                              ),
+
+                                const SizedBox(height: 22),
+
+                                // Tagline badge
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        AppColors.goldStart.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: Text(
+                                    isGu ? slide.taglineGu : slide.taglineEn,
+                                    style: const TextStyle(
+                                      color: Color(0xFFF2CE7A),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 16),
+
+                                // Slide Title
+                                Text(
+                                  isGu ? slide.titleGu : slide.titleEn,
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.heading(
+                                    fontSize: 24,
+                                    color: AppColors.darkTextPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 12),
+
+                                // Slide Description
+                                Text(
+                                  isGu ? slide.subtitleGu : slide.subtitleEn,
+                                  textAlign: TextAlign.center,
+                                  style: AppTypography.dynamicBody(
+                                    isGu ? slide.subtitleGu : slide.subtitleEn,
+                                    fontSize: 14,
+                                    color: AppColors.darkTextSecondary,
+                                    height: 1.55,
+                                  ),
+                                ),
+                              ],
                             ),
-
-                            const SizedBox(height: 18),
-
-                            // Slide Title
-                            Text(
-                              isGu ? slide.titleGu : slide.titleEn,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.heading(
-                                fontSize: 24,
-                                color: AppColors.darkTextPrimary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-
-                            const SizedBox(height: 14),
-
-                            // Slide Description
-                            Text(
-                              isGu ? slide.subtitleGu : slide.subtitleEn,
-                              textAlign: TextAlign.center,
-                              style: AppTypography.dynamicBody(
-                                isGu ? slide.subtitleGu : slide.subtitleEn,
-                                fontSize: 14,
-                                color: AppColors.darkTextSecondary,
-                                height: 1.55,
-                              ),
-                            ),
-
-                            const Spacer(flex: 2),
-                          ],
+                          ),
                         ),
                       );
                     },

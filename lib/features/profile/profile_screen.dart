@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_config.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../data/repositories/auth_repository.dart';
 import '../../widgets/bottom_nav.dart';
 import '../../widgets/glass_card.dart';
 import '../../widgets/language_toggle_button.dart';
@@ -68,6 +69,144 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
+  void _showPrivacyPolicyDialog(BuildContext context, bool isGu) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.creamCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isGu ? 'ગોપનીયતા નીતિ' : 'Privacy Policy',
+          style: AppTypography.heading(fontSize: 18),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            isGu
+                ? 'મુરલીધર સિરામિક ફક્ત તમારું નામ, ઇમેઇલ અને વૈકલ્પિક મોબાઇલ નંબર તમારી પૂછપરછો અને પ્રોફાઇલ માટે સાચવે છે. અમે ક્યારેય તમારો પાસવર્ડ સંગ્રહતા નથી કે તમારી માહિતી વેચતા નથી. તમે ગમે ત્યારે તમારું એકાઉન્ટ ડિલીટ કરી શકો છો.'
+                : 'Murlidhar Ceramic collects only your name, email, and optional mobile number to manage your profile and product enquiries. Passwords are handled securely by Firebase Authentication and are never stored in our database or sold to third parties. You may permanently delete your account at any time from your Profile.',
+            style: const TextStyle(fontSize: 13, height: 1.5),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isGu ? 'બંધ કરો' : 'Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showDeleteAccountDialog(BuildContext context, bool isGu) async {
+    final passwordController = TextEditingController();
+    String? errorMsg;
+    bool isDeleting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.creamCard,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            isGu ? 'એકાઉન્ટ કાયમ માટે ડિલીટ કરો' : 'Delete Account',
+            style: AppTypography.heading(
+              fontSize: 18,
+              color: AppColors.errorRed,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                isGu
+                    ? 'ખાતરી કરવા માટે તમારો વર્તમાન પાસવર્ડ દાખલ કરો. આ ક્રિયા પૂર્વવત કરી શકાતી નથી.'
+                    : 'Enter your current password to permanently delete your profile and account. This cannot be undone.',
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: isGu ? 'વર્તમાન પાસવર્ડ' : 'Current Password',
+                  errorText: errorMsg,
+                  filled: true,
+                  fillColor: const Color(0xFFFBF6EE),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isDeleting ? null : () => Navigator.pop(ctx),
+              child: Text(isGu ? 'રદ કરો' : 'Cancel'),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: AppColors.errorRed),
+              onPressed: isDeleting
+                  ? null
+                  : () async {
+                      if (passwordController.text.isEmpty) {
+                        setDialogState(() {
+                          errorMsg = isGu
+                              ? 'કૃપા કરીને પાસવર્ડ દાખલ કરો'
+                              : 'Please enter your password';
+                        });
+                        return;
+                      }
+                      setDialogState(() {
+                        isDeleting = true;
+                        errorMsg = null;
+                      });
+                      try {
+                        await ref
+                            .read(authStateProvider.notifier)
+                            .deleteAccount(passwordController.text);
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                isGu
+                                    ? 'તમારું એકાઉન્ટ ડિલીટ કરવામાં આવ્યું છે.'
+                                    : 'Your account has been deleted.',
+                              ),
+                            ),
+                          );
+                          context.go('/home');
+                        }
+                      } on AuthFailure catch (e) {
+                        setDialogState(() {
+                          isDeleting = false;
+                          errorMsg = e.localizedMessage(isGu);
+                        });
+                      } catch (_) {
+                        setDialogState(() {
+                          isDeleting = false;
+                          errorMsg = isGu
+                              ? 'એકાઉન્ટ ડિલીટ કરવામાં નિષ્ફળતા.'
+                              : 'Failed to delete account.';
+                        });
+                      }
+                    },
+              child: Text(
+                isDeleting
+                    ? (isGu ? 'ડિલીટ થઈ રહ્યું છે...' : 'Deleting...')
+                    : (isGu ? 'ડિલીટ કરો' : 'Delete'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    passwordController.dispose();
+  }
+
   void _showSettingsSheet(BuildContext context, bool isGu) {
     showModalBottomSheet<void>(
       context: context,
@@ -95,11 +234,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               },
             ),
             ListTile(tileColor: AppColors.creamCard,
-              leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.goldDark),
-              title: Text(isGu ? 'એડમિન પોર્ટલ' : 'Admin Portal'),
+              leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.goldDark),
+              title: Text(isGu ? 'ગોપનીયતા નીતિ' : 'Privacy Policy'),
               onTap: () {
                 Navigator.pop(ctx);
-                context.push('/admin/login');
+                _showPrivacyPolicyDialog(context, isGu);
+              },
+            ),
+            ListTile(tileColor: AppColors.creamCard,
+              leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.goldDark),
+              title: Text(
+                ref.read(authStateProvider)?.isAdmin == true
+                    ? (isGu ? 'એડમિન ડેશબોર્ડ' : 'Admin Dashboard')
+                    : (isGu ? 'એડમિન લોગિન' : 'Admin Login'),
+              ),
+              onTap: () {
+                Navigator.pop(ctx);
+                final isAdmin = ref.read(authStateProvider)?.isAdmin == true;
+                if (isAdmin) {
+                  context.go('/admin/dashboard');
+                } else {
+                  context.push('/login');
+                }
               },
             ),
           ],
@@ -264,12 +420,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                     onTap: () async {
-                      await ref.read(authStateProvider.notifier).logout();
-                      if (context.mounted) {
-                        context.go('/login');
+                      final isLoggedIn = user != null && !user.isGuest;
+                      if (isLoggedIn) {
+                        await ref.read(authStateProvider.notifier).logout();
+                        if (context.mounted) {
+                          context.go('/home');
+                        }
+                      } else {
+                        if (context.mounted) {
+                          context.push('/login');
+                        }
                       }
                     },
                   ),
+
+                  if (user != null && !user.isGuest) ...[
+                    const SizedBox(height: 12),
+                    ListTile(
+                      tileColor: AppColors.creamCard,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(
+                          color: AppColors.errorRed.withOpacity(0.35),
+                        ),
+                      ),
+                      leading: const Icon(
+                        Icons.delete_forever_outlined,
+                        color: AppColors.errorRed,
+                      ),
+                      title: Text(
+                        isGu ? 'એકાઉન્ટ ડિલીટ કરો' : 'Delete Account',
+                        style: const TextStyle(
+                          color: AppColors.errorRed,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      onTap: () => _showDeleteAccountDialog(context, isGu),
+                    ),
+                  ],
 
                   const SizedBox(height: 16),
                   const Text(

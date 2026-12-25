@@ -35,7 +35,18 @@ Use this checklist before publishing **Murlidhar Ceramic** to production (`APP_E
 6. **Configure Android Release Keystore (`android/key.properties`):**
    - Create `upload-keystore.jks` and `android/key.properties` (excluded from Git via `.gitignore`).
 7. **Enable PITR Backups, 90-day TTL on `audit_logs.expiresAt`, and Billing Alerts** (see `docs/INCIDENT_RESPONSE_AND_MONITORING.md`).
-8. **Build Production Release:**
-   ```bash
-   flutter build appbundle --release --dart-define=APP_ENV=prod --dart-define=USE_MOCK=false
-   ```
+8. **Restrict Firebase API Keys (Google Cloud Console → APIs & Services → Credentials):**
+   - Restrict Android key to `com.murlidhar.ceramic.murlidhar_ceramic` + your Play App Signing SHA-256.
+   - Restrict iOS key to `com.murlidhar.ceramic.murlidharCeramic`.
+   - Restrict Web key to your authorized production domain(s).
+   - Restrict API access to only **Identity Toolkit (Firebase Auth)**, **Cloud Firestore**, **Firebase App Check**, and **Cloud Functions**.
+9. **Enable 2-Step Verification (2SV) on All Operator Accounts:**
+   - **Google / Firebase:** `myaccount.google.com/security` → **2-Step Verification** (prefer Authenticator app or hardware security key over SMS).
+   - **Google Play Console:** Enabled via Google Account + Play Console **Users and permissions**.
+   - **GitHub (`jigarjalu`):** **Settings → Password and authentication → Two-factor authentication**.
+10. **Dependency & Vulnerability Scan:**
+    - Run `flutter pub outdated` and `osv-scanner -r .` before each release.
+11. **Build Obfuscated Production Release (keep `build/symbols/` private!):**
+    ```bash
+    flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=APP_ENV=prod --dart-define=USE_MOCK=false
+    ```

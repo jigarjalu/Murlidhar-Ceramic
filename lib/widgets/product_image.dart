@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../core/services/cloudinary_service.dart';
 import '../core/theme/app_colors.dart';
 import 'skeleton_loader.dart';
 
@@ -79,7 +80,7 @@ class ProductImage extends StatelessWidget {
     }
 
     return CachedNetworkImage(
-      imageUrl: imageUrl,
+      imageUrl: CloudinaryService.optimizedShowcaseUrl(imageUrl),
       width: width,
       height: height,
       fit: fit,

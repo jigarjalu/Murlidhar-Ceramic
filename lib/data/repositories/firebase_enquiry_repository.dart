@@ -131,6 +131,15 @@ class FirebaseEnquiryRepository implements EnquiryRepository {
   }
 
   @override
+  Stream<List<EnquiryModel>> watchAllEnquiriesForAdmin() {
+    return _firestore
+        .collection(_enquiriesCollection)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snap) => snap.docs.map(_fromDoc).toList());
+  }
+
+  @override
   Future<List<EnquiryModel>> getAllEnquiriesForAdmin() async {
     await _requireAdmin();
     final snapshot = await _firestore
@@ -150,6 +159,12 @@ class FirebaseEnquiryRepository implements EnquiryRepository {
       'status': status.name,
       'updatedAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  @override
+  Future<void> deleteEnquiry(String enquiryId) async {
+    await _requireAdmin();
+    await _firestore.collection(_enquiriesCollection).doc(enquiryId).delete();
   }
 
   Future<void> _requireAdmin() async {

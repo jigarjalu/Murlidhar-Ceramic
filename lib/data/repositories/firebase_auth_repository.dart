@@ -156,6 +156,31 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount({required String currentPassword}) async {
+    final user = _auth.currentUser;
+    if (user == null || user.email == null) {
+      throw const AuthFailure(
+        messageEn: 'Please sign in again before deleting your account.',
+        messageGu: 'એકાઉન્ટ ડિલીટ કરતા પહેલા ફરી લોગિન કરો.',
+      );
+    }
+
+    try {
+      final credential = EmailAuthProvider.credential(
+        email: user.email!,
+        password: currentPassword,
+      );
+      await user.reauthenticateWithCredential(credential);
+      await _firestore.collection(_usersCollection).doc(user.uid).delete();
+      await user.delete();
+      await LocalSessionStorage.scrubLegacyAuthFlags();
+      await LocalSessionStorage.clearUserSessionCaches();
+    } on FirebaseAuthException catch (e) {
+      throw _mapAuthException(e);
+    }
+  }
+
+  @override
   Future<void> logout() async {
     await _auth.signOut();
     await LocalSessionStorage.scrubLegacyAuthFlags();

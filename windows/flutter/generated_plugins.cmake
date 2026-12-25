@@ -6,7 +6,9 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   firebase_core
   cloud_firestore
+  firebase_app_check
   firebase_auth
+  firebase_database
   url_launcher_windows
 )
 

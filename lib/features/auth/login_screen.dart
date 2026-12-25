@@ -75,23 +75,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     setState(() => _isLoading = true);
     try {
       final notifier = ref.read(authStateProvider.notifier);
-      if (_isRegisterMode) {
-        await notifier.registerWithEmailPassword(
-          fullName: _nameController.text.trim(),
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-          mobileNumber: _phoneController.text.trim().isEmpty
-              ? null
-              : _phoneController.text.trim(),
-        );
-      } else {
-        await notifier.signInWithEmailPassword(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        );
-      }
+      final user = _isRegisterMode
+          ? await notifier.registerWithEmailPassword(
+              fullName: _nameController.text.trim(),
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+              mobileNumber: _phoneController.text.trim().isEmpty
+                  ? null
+                  : _phoneController.text.trim(),
+            )
+          : await notifier.signInWithEmailPassword(
+              email: _emailController.text.trim(),
+              password: _passwordController.text,
+            );
       if (mounted) {
-        context.go('/home');
+        context.go(user.isAdmin ? '/admin/dashboard' : '/home');
       }
     } on AuthFailure catch (e) {
       if (mounted) {
@@ -354,16 +352,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          _isRegisterMode
-                              ? (isGu ? 'નવું એકાઉન્ટ બનાવો' : 'Create Account')
-                              : (isGu ? 'સ્વાગત છે' : 'Welcome Back'),
-                          style: AppTypography.heading(
-                            fontSize: 20,
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
+                        Expanded(
+                          child: Text(
+                            _isRegisterMode
+                                ? (isGu ? 'નવું એકાઉન્ટ બનાવો' : 'Create Account')
+                                : (isGu ? 'સ્વાગત છે' : 'Welcome Back'),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.heading(
+                              fontSize: 20,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         TextButton(
                           onPressed: _isLoading
                               ? null
@@ -599,31 +602,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              TextButton(
-                onPressed: () => context.push('/admin/login'),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.admin_panel_settings_outlined,
-                      size: 16,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      isGu ? 'એડમિન પોર્ટલ →' : 'Admin Portal →',
-                      style: AppTypography.manrope(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

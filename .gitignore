@@ -57,3 +57,4 @@ service-account*.json
 android/key.properties
 *.jks
 *.keystore
+build/symbols/

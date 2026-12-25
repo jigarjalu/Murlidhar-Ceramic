@@ -4,14 +4,16 @@ import 'package:murlidhar_ceramic/data/models/user_model.dart';
 
 void main() {
   group('adminRouteRedirect', () {
-    test('redirects unauthenticated users from /admin/dashboard to /admin/login', () {
-      expect(adminRouteRedirect(null, '/admin/dashboard'), '/admin/login');
-      expect(adminRouteRedirect(null, '/admin/products'), '/admin/login');
-      expect(adminRouteRedirect(null, '/admin/enquiries'), '/admin/login');
-      expect(adminRouteRedirect(null, '/admin/reports'), '/admin/login');
+    test('redirects unauthenticated users from /admin/* to unified /login', () {
+      expect(adminRouteRedirect(null, '/admin/dashboard'), '/login');
+      expect(adminRouteRedirect(null, '/admin/products'), '/login');
+      expect(adminRouteRedirect(null, '/admin/categories'), '/login');
+      expect(adminRouteRedirect(null, '/admin/enquiries'), '/login');
+      expect(adminRouteRedirect(null, '/admin/reports'), '/login');
+      expect(adminRouteRedirect(null, '/admin/login'), '/login');
     });
 
-    test('redirects non-admin customers from /admin/* to /admin/login', () {
+    test('redirects non-admin customers from /admin/* to unified /login', () {
       const customer = UserModel(
         id: 'cust_1',
         name: 'Rahul Patel',
@@ -20,8 +22,9 @@ void main() {
         isGuest: false,
         isAdmin: false,
       );
-      expect(adminRouteRedirect(customer, '/admin/dashboard'), '/admin/login');
-      expect(adminRouteRedirect(customer, '/admin/products'), '/admin/login');
+      expect(adminRouteRedirect(customer, '/admin/dashboard'), '/login');
+      expect(adminRouteRedirect(customer, '/admin/products'), '/login');
+      expect(adminRouteRedirect(customer, '/admin/login'), '/login');
     });
 
     test('allows verified admin users to access /admin/* routes', () {
@@ -39,7 +42,7 @@ void main() {
       expect(adminRouteRedirect(admin, '/admin/reports'), isNull);
     });
 
-    test('redirects already-authenticated admin away from /admin/login', () {
+    test('redirects already-authenticated admin away from /login and /admin/login', () {
       const admin = UserModel(
         id: 'admin_1',
         name: 'Murlidhar Admin',
@@ -49,12 +52,12 @@ void main() {
         isAdmin: true,
       );
       expect(adminRouteRedirect(admin, '/admin/login'), '/admin/dashboard');
+      expect(adminRouteRedirect(admin, '/login'), '/admin/dashboard');
     });
 
     test('does not block public customer routes', () {
       expect(adminRouteRedirect(null, '/home'), isNull);
       expect(adminRouteRedirect(null, '/login'), isNull);
-      expect(adminRouteRedirect(null, '/admin/login'), isNull);
     });
   });
 }

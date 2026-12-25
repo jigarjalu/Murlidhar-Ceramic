@@ -42,16 +42,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     final authRepo = ref.read(authRepositoryProvider);
     final user = await authRepo.getCurrentUser();
-    final hasOnboarded = await authRepo.hasCompletedOnboarding();
 
     if (!mounted) return;
 
-    if (user != null) {
-      context.go('/home');
-    } else if (hasOnboarded) {
-      context.go('/login');
+    if (user != null && user.isAdmin) {
+      context.go('/admin/dashboard');
     } else {
-      context.go('/onboarding');
+      context.go('/home');
     }
   }
 

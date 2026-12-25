@@ -106,61 +106,104 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 child: Column(
                   children: [
-                    // Top App Bar row (Logo, Name, Greeting, Lang, Search)
+                    // Top App Bar row (Logo, Full App Name, Action Icons)
                     Row(
                       children: [
-                        // App Logo
                         Image.asset(
                           AppConfig.logoPath,
-                          width: 42,
-                          height: 42,
+                          width: 36,
+                          height: 36,
                           fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) => const Icon(
                             Icons.diamond_outlined,
                             color: AppColors.goldStart,
-                            size: 28,
+                            size: 26,
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
                               AppConfig.appName,
+                              maxLines: 1,
                               style: AppTypography.heading(
                                 fontSize: 18,
                                 color: AppColors.darkTextPrimary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Text(
-                              user != null
-                                  ? (isGu ? 'નમસ્તે, ${user.name}' : 'Hello, ${user.name}')
-                                  : (isGu ? 'નમસ્તે, ગ્રાહક મિત્ર' : 'Welcome to Murlidhar'),
-                              style: AppTypography.dynamicBody(
-                                user != null ? user.name : 'Welcome',
-                                fontSize: 11,
-                                color: AppColors.goldAccent,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                        const Spacer(),
-                        const LanguageToggleButton(),
                         const SizedBox(width: 6),
                         IconButton(
-                          icon: const Icon(Icons.search, color: Colors.white, size: 22),
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          icon: const Icon(
+                            Icons.search,
+                            color: Colors.white,
+                            size: 21,
+                          ),
                           onPressed: () => context.push('/search'),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.favorite_border_rounded, color: Colors.white, size: 22),
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          icon: const Icon(
+                            Icons.favorite_border_rounded,
+                            color: Colors.white,
+                            size: 21,
+                          ),
                           onPressed: () => context.push('/favorites'),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.person_outline_rounded, color: Colors.white, size: 22),
+                          constraints: const BoxConstraints(
+                            minWidth: 34,
+                            minHeight: 34,
+                          ),
+                          padding: const EdgeInsets.all(4),
+                          icon: const Icon(
+                            Icons.person_outline_rounded,
+                            color: Colors.white,
+                            size: 21,
+                          ),
                           onPressed: () => context.push('/profile'),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // Second row: Full User Greeting + Language Toggle
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            user != null
+                                ? (isGu
+                                    ? 'નમસ્તે, ${user.name}'
+                                    : 'Hello, ${user.name}')
+                                : (isGu
+                                    ? 'નમસ્તે, ગ્રાહક મિત્ર'
+                                    : 'Welcome to Murlidhar'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.dynamicBody(
+                              user != null ? user.name : 'Welcome',
+                              fontSize: 13,
+                              color: AppColors.goldAccent,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const LanguageToggleButton(),
                       ],
                     ),
 

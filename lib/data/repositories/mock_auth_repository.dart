@@ -127,6 +127,26 @@ class MockAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount({required String currentPassword}) async {
+    final user = await getCurrentUser();
+    if (user == null || user.isGuest) {
+      throw const AuthFailure(
+        messageEn: 'Please sign in again before deleting your account.',
+        messageGu: 'એકાઉન્ટ ડિલીટ કરતા પહેલા ફરી લોગિન કરો.',
+      );
+    }
+    final record = _devUsers[user.email.toLowerCase()];
+    if (record == null || record.password != currentPassword) {
+      throw const AuthFailure(
+        messageEn: 'Invalid email or password.',
+        messageGu: 'અમાન્ય ઇમેઇલ અથવા પાસવર્ડ.',
+      );
+    }
+    _devUsers.remove(user.email.toLowerCase());
+    await logout();
+  }
+
+  @override
   Future<void> logout() async {
     await LocalSessionStorage.scrubLegacyAuthFlags();
     await LocalSessionStorage.clearUserSessionCaches();

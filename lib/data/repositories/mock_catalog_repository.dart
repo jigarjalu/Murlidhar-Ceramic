@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../mock_catalog.dart';
 import '../models/category_model.dart';
 import '../models/product_model.dart';
@@ -6,6 +7,19 @@ import 'catalog_repository.dart';
 class MockCatalogRepository implements CatalogRepository {
   final List<ProductModel> _products = List.from(MockCatalog.products);
   final List<CategoryModel> _categories = List.from(MockCatalog.categories);
+  final StreamController<List<ProductModel>> _productsController =
+      StreamController<List<ProductModel>>.broadcast();
+
+  @override
+  Stream<List<ProductModel>> watchProducts({String? categoryId}) async* {
+    yield await getProducts(categoryId: categoryId);
+    yield* _productsController.stream.map((list) {
+      if (categoryId != null && categoryId.isNotEmpty) {
+        return list.where((p) => p.categoryId == categoryId).toList();
+      }
+      return list;
+    });
+  }
 
   @override
   Future<List<CategoryModel>> getCategories() async {
@@ -63,6 +77,7 @@ class MockCatalogRepository implements CatalogRepository {
   Future<void> addProduct(ProductModel product) async {
     await Future<void>.delayed(const Duration(milliseconds: 250));
     _products.add(product);
+    _productsController.add(List.unmodifiable(_products));
   }
 
   @override
@@ -71,6 +86,7 @@ class MockCatalogRepository implements CatalogRepository {
     final idx = _products.indexWhere((p) => p.id == product.id);
     if (idx != -1) {
       _products[idx] = product;
+      _productsController.add(List.unmodifiable(_products));
     }
   }
 
@@ -78,5 +94,27 @@ class MockCatalogRepository implements CatalogRepository {
   Future<void> deleteProduct(String id) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     _products.removeWhere((p) => p.id == id);
+    _productsController.add(List.unmodifiable(_products));
+  }
+
+  @override
+  Future<void> addCategory(CategoryModel category) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _categories.add(category);
+  }
+
+  @override
+  Future<void> updateCategory(CategoryModel category) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final idx = _categories.indexWhere((c) => c.id == category.id);
+    if (idx != -1) {
+      _categories[idx] = category;
+    }
+  }
+
+  @override
+  Future<void> deleteCategory(String id) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _categories.removeWhere((c) => c.id == id);
   }
 }

@@ -12,34 +12,41 @@ class LanguageToggleButton extends ConsumerWidget {
     final lang = ref.watch(languageProvider);
     final isGu = lang == 'gu';
 
-    return GestureDetector(
-      onTap: () => ref.read(languageProvider.notifier).toggleLanguage(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: AppColors.goldStart.withAlpha(35),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.goldStart.withAlpha(120), width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.translate_rounded,
-              size: 16,
-              color: AppColors.goldDark,
+    return Tooltip(
+      message: isGu ? 'Switch to English' : 'ગુજરાતીમાં બદલો',
+      child: InkWell(
+        onTap: () => ref.read(languageProvider.notifier).toggleLanguage(),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.goldStart.withAlpha(45),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppColors.goldStart.withAlpha(150),
+              width: 1,
             ),
-            const SizedBox(width: 5),
-            Text(
-              isGu ? 'ગુજરાતી' : 'English',
-              style: AppTypography.dynamicBody(
-                isGu ? 'ગુજરાતી' : 'English',
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: AppColors.goldDark,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.translate_rounded,
+                size: 13,
+                color: AppColors.goldAccent,
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              Text(
+                isGu ? 'ગુ' : 'EN',
+                style: AppTypography.dynamicBody(
+                  isGu ? 'ગુ' : 'EN',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.goldAccent,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

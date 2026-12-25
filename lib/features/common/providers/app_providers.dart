@@ -142,11 +142,16 @@ class AuthStateNotifier extends StateNotifier<UserModel?> {
     return false;
   }
 
+  Future<void> deleteAccount(String currentPassword) async {
+    await _authRepo.deleteAccount(currentPassword: currentPassword);
+    state = null;
+    await _ref.read(enquiryCartProvider.notifier).loadCart();
+  }
+
   Future<void> logout() async {
     await _authRepo.logout();
     state = null;
-    _ref.invalidate(enquiryCartProvider);
-    _ref.invalidate(myEnquiriesProvider);
+    await _ref.read(enquiryCartProvider.notifier).loadCart();
   }
 }
 
